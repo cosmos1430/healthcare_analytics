@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rx Value Chain Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work-grade explainer: a newspaper graphics desk teaching the US drug channel
+   IDEA a transit map of one prescription: stations are the players, coloured lines are drug, cash, rebates and data
+   PICTURE the live ecosystem map you step through; then a working value-chain simulator with tables and bars
+   COLOUR white or near-black ground; blue product, vermilion cash, violet rebates, grey data, teal government
+   TYPE Inter Tight 800 for titles and big figures, Inter for text
+   LAYOUT title row, full-width map, story + role card side by side; phone: map turns portrait, panels stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#14161b,#eceef3);--mute:light-dark(#5a6171,#9ba3b3);--line:light-dark(#e1e4ea,#2a2f39);--panel:light-dark(#f4f5f8,#181b22);--prod:light-dark(#2856e8,#7898ff);--cash:light-dark(#dd3f29,#ff7360);--reb:light-dark(#7a3fe2,#b590ff);--info:light-dark(#8a909c,#808898);--gov:light-dark(#0b7d7e,#45c3c4);--ph:light-dark(#c97a00,#f0a937);--neg:light-dark(#c32424,#ff8080)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:600}
+p{margin:.5em 0}
+a{color:var(--prod)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.alt{background:var(--panel)}
+.lede{font-size:17px;max-width:68ch;color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px);scrollbar-width:none}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:9px 12px;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:var(--panel)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:18px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.tog i{width:22px;height:0;border-top:3px solid currentColor;display:inline-block}
+.tog[aria-pressed=false]{opacity:.45}
+.tog:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--prod);outline-offset:2px}
+.fig{position:relative;min-height:470px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.node{cursor:pointer}
+.story{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--bg)}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+button.b{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+button.b:hover{background:var(--panel)}
+button.b.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12px Inter,sans-serif;cursor:pointer;padding:0}
+.dots button.on{background:var(--ink);color:var(--bg)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:10px 0 0}
+dt{font-weight:600;font-size:14px}dd{margin:0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:start}
+.ctl fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 14px 4px;margin:0 0 12px}
+.ctl legend{font-weight:600;font-size:14px;padding:0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:6px 10px;align-items:center;margin-bottom:10px}
+.row label{font-size:14px;grid-column:1/-1}
+.row.off{opacity:.38}
+input[type=number],select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+select{grid-column:1/-1}
+input[type=range]{width:100%;accent-color:var(--prod);min-height:30px}
+.res{position:sticky;top:64px}
+.big{font:800 clamp(38px,6vw,60px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:14px 0}
+.kpi{border-top:2px solid var(--ink);padding-top:6px}.kpi b{display:block;font:700 22px "Inter Tight",sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:var(--mute)}
+.stackbar{display:flex;height:34px;border-radius:6px;overflow:hidden;background:var(--line)}
+.stackbar div{height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:13px}
+.keys span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--neg)}
+.scroll{overflow-x:auto}
+.wf{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) 6.5em;gap:6px 10px;align-items:center;font-size:14px}
+.wf .tr{height:18px;position:relative}.wf .tr div{position:absolute;top:0;bottom:0;border-radius:3px}
+.wf,.mult,.ladder{grid-auto-flow:row dense}.wf .tr,.mult .tr,.ladder .tr{grid-column:2}.wf .v,.mult .v,.ladder .v{grid-column:3}.ladder.nar{grid-template-columns:minmax(0,1fr) 5.5em}.ladder.nar .tr{grid-column:1/-1}.ladder.nar .v{grid-column:2}
+.wf .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.ins{padding-left:18px;margin:8px 0}ul.ins li{margin:6px 0}
+.mult{display:grid;grid-template-columns:minmax(10em,16em) minmax(0,1fr) 6em;gap:10px 14px;align-items:center;margin:16px 0 22px}
+.mult .lab{font-size:14px;font-weight:500}.mult .v{font:700 16px "Inter Tight",sans-serif;text-align:right;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:40px;padding:6px 14px;border:0;background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:20px}
+.gl .card{padding:14px 16px}.gl h3{font-size:17px}.gl .ab{font:800 22px "Inter Tight",sans-serif;color:var(--prod)}
+.gl p{font-size:14.5px}
+.ladder{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 6em;gap:8px 12px;align-items:center;margin-top:12px}
+.ladder .tr{height:22px;background:var(--line);border-radius:4px;overflow:hidden}.ladder .tr div{height:100%;border-radius:4px}
+.ladder .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.life{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-radius:12px;overflow:hidden;margin-top:18px}
+.life div{padding:14px 12px;font-size:14px;color:#fff}
+.life b{display:block;font:700 16px "Inter Tight",sans-serif;margin-bottom:4px}
+.erode{display:flex;align-items:flex-end;gap:14px;height:240px;margin-top:16px;border-bottom:1px solid var(--line)}
+.erode div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;text-align:center}
+.erode .bar{width:100%;max-width:90px;border-radius:6px 6px 0 0;background:var(--prod);opacity:.35;transition:opacity .2s}
+.erode .bar.on{opacity:1}
+.erode .pv{font:700 15px "Inter Tight",sans-serif;margin-bottom:4px;white-space:nowrap}
+.srcs li{margin:6px 0;font-size:15px}
+.simbar{display:none}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}.res{position:static}.simbar{display:flex;position:sticky;top:57px;z-index:4;gap:16px;justify-content:space-between;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;margin-bottom:12px;font-size:14px}.simbar b{font-family:"Inter Tight",sans-serif;white-space:nowrap}.split{grid-template-columns:minmax(0,1fr)}.life{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.top,.story{grid-template-columns:minmax(0,1fr)}.legend{justify-content:flex-start}.fig{min-height:640px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}.wf,.mult,.ladder{grid-template-columns:minmax(0,1fr) 5.5em}.wf .tr,.mult .tr,.ladder .tr{grid-column:1/-1}.wf .v,.mult .v,.ladder .v{grid-column:2}.erode{gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<nav><div class="scroll"><a href="#journey">Ecosystem map</a><a href="#simulator">Price-flow simulator</a><a href="#scenarios">Scenario tables</a><a href="#prices">Price benchmarks</a><a href="#government">Government programs</a><a href="#lifecycle">Drug lifecycle</a><a href="#contracts">Contracts</a><a href="#sources">Sources</a></div></nav>
+
+<section class="band" id="journey"><div class="wrap">
+ <div class="top">
+  <div><h1>Follow the pill, follow the dollar</h1>
+  <p class="lede">The drug moves along one short line, from factory to wholesaler to pharmacy to patient. The money takes a longer route through insurers, a PBM, rebates and the government. Step through one prescription, or tap any player to see its role.</p></div>
+  <div class="legend" id="legend"></div>
+ </div>
+ <div class="fig"><svg id="map" role="img" aria-label="Map of the US pharmaceutical value chain"></svg></div>
+ <div class="story">
+  <div class="card">
+   <div class="stepper"><button class="b" id="prev" aria-label="Previous step">← Back</button><button class="b" id="next">Next step →</button><div class="dots" id="dots"></div></div>
+   <h3 id="stT"></h3><p id="stD"></p>
+  </div>
+  <div class="card" id="role"></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="simulator"><div class="wrap">
+ <h2>Price-flow simulator: who pays, who keeps what</h2>
+ <p class="lede">One 30-day prescription, priced end to end. Pick a scenario, then change any input: list price, discounts, the PBM's reimbursement formula, rebates or the patient's cost-sharing. Every table and bar updates.</p>
+ <div class="chips" id="presets"></div>
+ <div class="simbar" id="simbar"></div>
+ <div class="sim">
+  <div class="ctl" id="ctl"></div>
+  <div class="res">
+   <div class="card">
+    <div class="small">Total spend on this fill (plan's net cost + patient's out-of-pocket)</div>
+    <div class="big" id="spend"></div>
+    <div class="kpis" id="kpis"></div>
+    <h3 style="margin-top:6px">Where the money lands</h3>
+    <div class="stackbar" id="sbar" style="margin-top:10px"></div>
+    <div class="keys" id="skeys"></div>
+    <h3 style="margin-top:22px">Each player's books for this fill</h3>
+    <div class="scroll"><table id="ptab"></table></div>
+    <h3 style="margin-top:22px">Manufacturer: list price to net price</h3>
+    <div class="wf" id="wf" style="margin-top:10px"></div>
+    <h3 style="margin-top:22px">What this shows</h3>
+    <ul class="ins" id="ins"></ul>
+    <p class="small">Inputs are illustrative, not any real drug's prices. Gross profit excludes R&amp;D, overhead and taxes; pharmacy "after dispensing cost" subtracts the cost you enter for staff, rent and systems.</p>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="scenarios"><div class="wrap">
+ <div class="top" style="align-items:center"><div><h2>Same model, seven scenarios</h2><p class="lede">Brand margins sit with the manufacturer; generic margins sit with the middle of the chain. The specialty-generic case shows how a PBM-affiliated pharmacy can be paid many times its acquisition cost.</p></div>
+ <div class="legend"><div class="seg" id="mode"><button class="on" data-m="d">$ per Rx</button><button data-m="p">Share of spend</button></div></div></div>
+ <div class="mult" id="mult"></div>
+ <div class="scroll"><table id="ctab"></table></div>
+ <p class="small">Benchmark: USC Schaeffer's analysis of 2015 filings found that of every $100 spent on retail prescriptions the manufacturer received about $58 and intermediaries about $41, and that intermediaries earn higher margins on generics than on brands. Load any column into the simulator with the scenario buttons above it.</p>
+</div></section>
+
+<section class="band alt" id="prices"><div class="wrap">
+ <div class="split">
+  <div><h2>One drug, many prices</h2>
+  <p class="lede">A brand drug carries a stack of prices at once. Some are published, some are confidential and reported only to the government, and each one drives a different payment. Move the inputs to see the ladder shift.</p>
+  <div class="row"><label for="lW">WAC (list price) per unit</label><input type="range" id="lWr" min="10" max="2000" step="10" value="500"><input type="number" id="lW" value="500"></div>
+  <div class="row"><label for="lR">Average commercial rebate (% of WAC)</label><input type="range" id="lRr" min="0" max="80" value="40"><input type="number" id="lR" value="40"></div>
+  <div class="row"><label for="lB">Best price discount off WAC (%)</label><input type="range" id="lBr" min="0" max="90" value="30"><input type="number" id="lB" value="30"></div>
+  <p class="small">Illustrative relationships: AWP at 1.2 × WAC (the common brand convention), pharmacy buying at about WAC − 1.5%, AMP near WAC − 3%. Medicaid rebate uses the statutory innovator formula with no inflation penalty.</p></div>
+  <div class="card"><h3 id="ladT">Price ladder</h3><div class="ladder" id="ladder"></div></div>
+ </div>
+ <div class="gl" id="gloss"></div>
+</div></section>
+
+<section class="band" id="government"><div class="wrap">
+ <h2>Government programs that set or cap prices</h2>
+ <p class="lede">Government is the biggest single buyer and the only player that can set prices by statute. These calculators apply the published formulas.</p>
+ <div class="grid3" style="margin-top:18px">
+  <div class="card"><h3>Medicaid rebate and 340B ceiling price</h3><div id="mcd"></div><div id="mcdOut"></div></div>
+  <div class="card"><h3>Medicare Part B: ASP + 6%</h3><div id="pb"></div><div id="pbOut"></div></div>
+  <div class="card"><h3>Medicare Part D, 2026 standard benefit</h3><div id="pd"></div><div id="pdOut"></div></div>
+ </div>
+ <h3 style="margin-top:28px">Recent rule changes worth knowing</h3>
+ <div class="scroll"><table class="stack" id="pol"></table></div>
+</div></section>
+
+<section class="band alt" id="lifecycle"><div class="wrap">
+ <h2>From molecule to generic: the price lifecycle</h2>
+ <p class="lede">Prices are set at launch, contracted every year, raised or penalised over time, and finally collapse when generics or biosimilars arrive.</p>
+ <div class="life" id="life"></div>
+ <div class="split" style="margin-top:28px">
+  <div><h3>Generic entry and price erosion</h3>
+  <p>FDA's analysis of drugs with first generic entry in 2015 to 2017 found generic prices fall further with every additional maker. Choose the number of generic makers and a pre-entry brand price.</p>
+  <div class="row"><label for="eW">Brand price before generic entry ($ per Rx)</label><input type="range" id="eWr" min="20" max="2000" step="10" value="400"><input type="number" id="eW" value="400"></div>
+  <div class="seg" id="eN"><button data-n="0" class="on">Brand only</button><button data-n="1">1 maker</button><button data-n="2">2 makers</button><button data-n="6">6 or more</button></div>
+  <p id="eTxt" style="margin-top:12px"></p></div>
+  <div class="card"><div class="erode" id="erode"></div><p class="small">Generic AMP relative to pre-entry brand AMP, FDA (2019). "6 or more" is shown at the 95% reduction FDA reports as a floor.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="contracts"><div class="wrap">
+ <h2>Who signs what with whom</h2>
+ <p class="lede">Most of the money in the chain moves under private contracts that patients never see. These are the agreements that set it.</p>
+ <div class="scroll"><table class="stack" id="ktab"></table></div>
+</div></section>
+
+<section class="band alt" id="sources"><div class="wrap">
+ <h2>Sources</h2>
+ <ul class="srcs" id="srcs"></ul>
+ <p class="small">Educational tool. Scenario figures are illustrative; contract terms vary widely and many are confidential. Statutory formulas and program parameters reflect the sources listed as of 2026.</p>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f$=v=>{const a=Math.abs(v),d=a<100?2:0;return (v<-.004?'−':'')+'$'+a.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const pc=v=>(isFinite(v)?(v*100).toFixed(Math.abs(v)<.1?1:0):'–')+'%';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- ECOSYSTEM MAP ---------- */
+const N={
+ mfr:{x:.06,y:.56,l:'Manufacturer',s:'Maker'},ws:{x:.36,y:.56,l:'Wholesaler',s:'Wholesaler'},ph:{x:.65,y:.56,l:'Pharmacy',s:'Pharmacy'},pt:{x:.94,y:.56,l:'Patient',s:'Patient'},
+ gov:{x:.12,y:.1,l:'Government',s:'Gov’t'},pbm:{x:.5,y:.1,l:'PBM',s:'PBM'},plan:{x:.88,y:.1,l:'Plan sponsor',s:'Plan'},rx:{x:.8,y:.93,l:'Prescriber / clinic',s:'Prescriber'}};
+const T={prod:['Drug','--prod',''],cash:['Payments','--cash',''],reb:['Rebates & discounts','--reb','7 5'],info:['Data & claims','--info','2 5']};
+const E=[
+['p1','mfr','ws','prod','Drug shipped',.14],['p2','ws','ph','prod','Drug shipped',.14],['p3','ph','pt','prod','Drug dispensed',.14],['p4','ws','rx','prod','Physician-administered drugs',-.12],
+['m1','ws','mfr','cash','Pays WAC minus discounts',.14],['m2','ph','ws','cash','Pays invoice',.14],['m3','pt','ph','cash','Copay or coinsurance',.14],['m4','pbm','ph','cash','Claim reimbursement',.14],
+['m5','plan','pbm','cash','Claims cost + admin fees',.14],['m6','pt','plan','cash','Premiums',.14],['m7','gov','plan','cash','Medicare / Medicaid payments to plans',.2],['m8','plan','rx','cash','Pays clinic (e.g. ASP + 6%)',-.1],
+['r1','mfr','pbm','reb','Rebates + admin fees',.1],['r2','pbm','plan','reb','Share of rebates',.14],['r3','mfr','gov','reb','Medicaid & inflation rebates',.14],['r4','mfr','pt','reb','Copay assistance',.2],
+['r5','ws','mfr','reb','Chargebacks',.34],['r6','ph','pbm','reb','Post-sale pharmacy fees',.14],
+['i1','rx','ph','info','e-prescription',.14],['i2','ph','pbm','info','Claim, adjudicated in seconds',.34],['i3','mfr','gov','info','Reports AMP, best price, ASP',-.14]];
+const R={
+ mfr:{t:'Manufacturer',w:'Brand, generic and biosimilar makers',r:'Discovers or copies the molecule, wins FDA approval, makes it, sets the list price (WAC) and pays rebates to win formulary placement.',e:'Sales to wholesalers and specialty channels, minus prompt-pay discounts, distribution fees, chargebacks, PBM rebates, statutory rebates and copay assistance.',p:'Sets WAC. Reports AMP and best price to CMS for Medicaid and ASP for Part B. Pays the Medicaid URA, honours 340B ceiling prices and, for selected drugs, Medicare’s negotiated price.'},
+ ws:{t:'Wholesaler',w:'A few national distributors plus regional and specialty distributors',r:'Buys from hundreds of manufacturers, holds inventory and delivers daily to pharmacies, hospitals and clinics. Processes chargebacks when a buyer has a contract price below WAC.',e:'On brands, mostly fees for service paid by manufacturers (a % of WAC) and prompt-pay discounts; a thin resale spread. On generics, a real buy-low, sell-high margin.',p:'Buys around WAC minus discounts; sells brands to pharmacies near WAC; sells generics at contract prices through generic source programs.'},
+ ph:{t:'Pharmacy',w:'Chains, independents, mail-order and specialty pharmacies; many are owned by PBM or insurer parents',r:'Dispenses, counsels the patient, submits the claim to the PBM in real time and collects the patient’s share.',e:'Reimbursement (ingredient cost + dispensing fee) minus what it paid the wholesaler, minus any post-sale fees. Most margin comes from generics; brands often run near break-even.',p:'Pays acquisition cost (what NADAC surveys). Is paid by contract formula: AWP − x%, MAC, or NADAC + fee. Posts a usual-and-customary cash price.'},
+ pt:{t:'Patient',w:'Members of employer, individual, Medicare and Medicaid plans, and the uninsured',r:'Gets the prescription, pays premiums and cost-sharing, and is the only player who actually takes the drug.',e:'Pays copays, coinsurance and deductibles. Coinsurance and deductibles are usually computed on the pharmacy’s negotiated price, before rebates. Copay cards can help in commercial plans; Part D caps out-of-pocket at $2,100 in 2026.',p:'Sees the copay, the negotiated price on the receipt and sometimes the cash price. Rarely sees the net price.'},
+ pbm:{t:'Pharmacy benefit manager',w:'Three PBMs (CVS Caremark, Express Scripts, Optum Rx) process most claims, and each sits inside a group that also owns pharmacies and an insurer',r:'Builds the formulary, negotiates rebates with manufacturers, builds pharmacy networks, adjudicates every claim, runs prior authorization, and often owns mail and specialty pharmacies.',e:'Admin fees from plans; the spread between what it bills the plan and pays the pharmacy; rebates and manufacturer admin fees it keeps; pharmacy fees; margins at affiliated pharmacies.',p:'Uses AWP, MAC lists and NADAC to pay pharmacies; sells plans guarantees such as AWP − x% on brands and a generic effective rate (GER); negotiates rebates off WAC.'},
+ plan:{t:'Plan sponsor or payer',w:'Self-funded employers, insurers, Medicare Part D and Medicare Advantage plans, Medicaid managed-care plans, unions, states',r:'Funds the benefit, hires the PBM, sets the benefit design (tiers, copays, deductibles) and bears the claims cost.',e:'Takes in premiums, employer contributions and government payments; pays claims and PBM fees; receives the share of rebates its contract passes through.',p:'Judges the PBM on pricing guarantees (brand AWP discount, GER, dispensing fees), rebate guarantees per brand Rx and audit results.'},
+ gov:{t:'Government',w:'CMS (Medicare, Medicaid with the states), HRSA (340B), FDA, VA and DoD, FTC',r:'Biggest single payer, regulator of approval and competition, and the only player that sets prices by statute.',e:'Collects Medicaid and inflation rebates; pays Part D plans and Part B providers; negotiates Medicare prices for selected drugs.',p:'Medicaid unit rebate amount (URA), 340B ceiling = AMP − URA, Part B ASP + 6%, Part D manufacturer discounts, maximum fair prices, NADAC and FUL benchmarks.'},
+ rx:{t:'Prescriber or clinic',w:'Physicians, clinics, hospitals, infusion centres',r:'Chooses the drug within formulary and prior-authorization rules and sends the e-prescription. For infused or injected drugs it buys the drug itself (buy-and-bill) and bills the medical benefit.',e:'Professional fees; on buy-and-bill drugs, the payer’s rate (Medicare ASP + 6%) minus its purchase price. 340B hospitals and clinics buy at the ceiling price.',p:'Paid ASP + 6% by Medicare Part B; commercial plans often pay a % of ASP or WAC.'}};
+const S=[
+ {t:'The whole system at once',d:'Blue lines carry the drug, vermilion lines carry payments, violet dashes carry rebates and discounts that flow back after the sale, and grey dots carry data. Toggle any layer above the map. Use Next to follow one brand prescription in a commercial plan.',e:[],n:'pbm'},
+ {t:'1. Manufacturer sells to the wholesaler',d:'The manufacturer ships product and invoices at WAC, its published list price. The wholesaler pays WAC minus a prompt-pay discount and distribution service fees, so the manufacturer actually books a little under list. Where a buyer such as a 340B hospital has a lower contract price, the wholesaler sells at that price and charges the difference back to the manufacturer.',e:['p1','m1','r5'],n:'mfr'},
+ {t:'2. Pharmacy restocks from the wholesaler',d:'Pharmacies order daily. Brand drugs are bought close to WAC. Generics are bought at contract prices that may sit far below their published list prices, which is why generic AWP and WAC say little about real cost.',e:['p2','m2'],n:'ws'},
+ {t:'3. The prescriber sends the prescription',d:'A clinician picks the drug, often steered by the plan’s formulary and prior-authorization rules, and sends an e-prescription to the pharmacy.',e:['i1'],n:'rx'},
+ {t:'4. The pharmacy submits a claim to the PBM',d:'In seconds the PBM checks eligibility and formulary status, prices the claim using its pharmacy contract (for example AWP − 18% plus a dispensing fee, or a MAC price for a generic) and tells the pharmacy how much to collect from the patient.',e:['i2'],n:'pbm'},
+ {t:'5. The patient pays and takes the drug',d:'The patient pays the copay, coinsurance or, inside a deductible, the full negotiated price. For brands, a manufacturer copay card may cover part of it in commercial plans (not in Medicare or Medicaid).',e:['p3','m3','r4'],n:'pt'},
+ {t:'6. The PBM pays the pharmacy',d:'The PBM pays the pharmacy the contracted amount minus the patient’s share. Weeks or months later some contracts take money back through post-sale fees tied to performance or generic rates.',e:['m4','r6'],n:'ph'},
+ {t:'7. The plan sponsor pays the PBM',d:'The PBM bills the plan. Under pass-through pricing the plan pays what the pharmacy received; under spread pricing it pays a different, higher contracted rate and the PBM keeps the difference. The plan is funded by premiums and, for Medicare and Medicaid, by government payments.',e:['m5','m6','m7'],n:'plan'},
+ {t:'8. Rebates flow back from the manufacturer',d:'Each quarter the manufacturer pays rebates and admin fees to the PBM in return for formulary placement. The PBM passes some or all of them to the plan by contract. The patient’s coinsurance was already set on the pre-rebate price.',e:['r1','r2'],n:'pbm'},
+ {t:'9. Government reporting and statutory rebates',d:'The manufacturer reports AMP and best price to CMS every quarter, and ASP for Part B drugs. CMS turns these into the Medicaid unit rebate amount, which also sets the 340B ceiling price. Medicare inflation rebates and negotiated prices add further obligations.',e:['i3','r3'],n:'gov'},
+ {t:'10. The other route: physician-administered drugs',d:'Infused and injected drugs often bypass the pharmacy. A specialty distributor ships to the clinic, the clinic buys and administers the drug, and bills the medical benefit. Medicare Part B pays ASP + 6%.',e:['p4','m8'],n:'rx'}];
+let step=0,sel='pbm';const on=new Set(['prod','cash','reb','info']);
+$('#legend').innerHTML=Object.entries(T).map(([k,v])=>`<button class="tog" data-t="${k}" aria-pressed="true" style="color:var(${v[1]})"><i style="border-top-style:${v[2]?'dashed':'solid'}"></i><span style="color:var(--ink)">${v[0]}</span></button>`).join('');
+$('#legend').onclick=e=>{const b=e.target.closest('.tog');if(!b)return;const k=b.dataset.t;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));drawMap()};
+const mapS=$('#map');
+function drawMap(){
+ const W=mapS.clientWidth,H=mapS.clientHeight;if(!W)return;const port=W<560;
+ const nw=port?86:Math.min(140,W*.15),nh=port?38:46,m=nw/2+8,mt=nh/2+10;
+ const P=k=>{const n=N[k],fx=port?n.y:n.x,fy=port?n.x:n.y;return[m+fx*(W-2*m),mt+fy*(H-2*mt)]};
+ const clip=(c,q)=>{const dx=q[0]-c[0],dy=q[1]-c[1],t=Math.min((nw/2+5)/Math.abs(dx||1e-6),(nh/2+5)/Math.abs(dy||1e-6));return[c[0]+dx*Math.min(t,1),c[1]+dy*Math.min(t,1)]};
+ const hl=new Set(S[step].e);let out='<defs>'+Object.entries(T).map(([k,v])=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(${v[1]})"/></marker>`).join('')+'</defs>';
+ let labs='',dots='';
+ for(const [id,a,b,ty,lab,bend] of E){
+  if(!on.has(ty)&&!hl.has(id))continue;
+  const A=P(a),B=P(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),C=[(A[0]+B[0])/2-dy/L*bend*L,(A[1]+B[1])/2+dx/L*bend*L];
+  const s=clip(A,C),e=clip(B,C),d=`M${s[0].toFixed(1)},${s[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${e[0].toFixed(1)},${e[1].toFixed(1)}`;
+  const act=step===0||hl.has(id),op=act?(step===0?.8:1):.1,w=ty==='prod'?3.2:ty==='cash'?2.4:2;
+  out+=`<path d="${d}" fill="none" style="stroke:var(${T[ty][1]});opacity:${op}" stroke-width="${hl.has(id)?w+1:w}" stroke-dasharray="${T[ty][2]}" marker-end="url(#ar-${ty})"><title>${esc(lab)}</title></path>`;
+  if(hl.has(id)){const mx=.25*s[0]+.5*C[0]+.25*e[0],my=.25*s[1]+.5*C[1]+.25*e[1];labs+=`<text x="${mx}" y="${my+4}" text-anchor="middle" font-size="${port?12.5:13.5}" font-weight="600" style="fill:var(${T[ty][1]})">${esc(lab)}</text>`;
+   if(!reduce&&(ty==='prod'||ty==='cash'))dots+=`<circle r="5" style="fill:var(${T[ty][1]})"><animateMotion dur="2.6s" repeatCount="indefinite" path="${d}"/></circle>`}
+ }
+ for(const k in N){const[x,y]=P(k),isS=k===sel,inv=hl.size&&![...hl].some(id=>{const r=E.find(q=>q[0]===id);return r[1]===k||r[2]===k});
+  out+=`<g class="node" data-k="${k}" tabindex="0" role="button" aria-label="${N[k].l}" style="opacity:${inv?.45:1}"><rect x="${x-nw/2}" y="${y-nh/2}" width="${nw}" height="${nh}" rx="10" style="fill:${isS?'var(--ink)':'var(--bg)'};stroke:var(--ink)" stroke-width="1.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="${port?13:14.5}" font-weight="600" style="fill:${isS?'var(--bg)':'var(--ink)'};stroke:none">${port||nw<120?N[k].s:N[k].l}</text></g>`}
+ mapS.innerHTML=out+dots+labs;
+}
+const roMap=new ResizeObserver(drawMap);roMap.observe(mapS);
+mapS.addEventListener('click',e=>{const g=e.target.closest('.node');if(g){sel=g.dataset.k;drawMap();role()}});
+mapS.addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=g.dataset.k;drawMap();role()}});
+function role(){const r=R[sel];$('#role').innerHTML=`<h3>${r.t}</h3><p class="small" style="margin-top:4px">${r.w}</p><dl><dt>Role</dt><dd>${r.r}</dd><dt>Makes money from</dt><dd>${r.e}</dd><dt>Prices it touches</dt><dd>${r.p}</dd></dl>`}
+$('#dots').innerHTML=S.map((s,i)=>`<button aria-label="Step ${i}" data-i="${i}">${i}</button>`).join('');
+function go(i){step=Math.max(0,Math.min(S.length-1,i));sel=S[step].n;$('#stT').textContent=S[step].t;$('#stD').textContent=S[step].d;document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===step));$('#next').textContent=step===S.length-1?'Start over':'Next step →';drawMap();role()}
+$('#dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('#prev').onclick=()=>go(step-1);$('#next').onclick=()=>go(step===S.length-1?0:step+1);
+go(0);
+
+/* ---------- MODEL ---------- */
+function model(p){
+ const W=+p.W,AWP=W*(1+p.awp/100),mfrSell=W*p.mfrPct/100,AAC=W*p.phPct/100,cash=p.basis==='cash';
+ let ing={awp:AWP*(1-p.bv/100),wac:W*(1+p.bv/100),nadac:AAC+ +p.bv,mac:+p.bv,cash:AAC*(1+p.bv/100)}[p.basis];
+ const total=ing+ +p.dispFee;let ps,planPrice,perClaim=0,Rb=0,A=0,Rret=0,Rpass=0,post=+p.post;
+ if(cash){ps=total;planPrice=total;post=0}else{
+  planPrice=p.bill==='spread'?AWP*(1-p.spread/100)+ +p.dispFee:total;perClaim=+p.perClaim;
+  ps=p.cs==='copay'?Math.min(+p.csv,total):p.cs==='coins'?total*Math.min(+p.csv,100)/100:total;
+  Rb=W*p.reb/100;A=W*p.adm/100;Rret=Rb*p.ret/100;Rpass=Rb-Rret}
+ const card=cash?0:Math.min(+p.card,ps),oop=ps-card,spread=cash?0:planPrice-total,planPays=cash?0:planPrice-ps+perClaim,planNet=planPays-Rpass;
+ const pbm=cash?0:spread+perClaim+post+Rret+A,phGP=total-AAC-post,wsGP=AAC-mfrSell,mfrNet=mfrSell-Rb-A-card,mfrGP=mfrNet-p.cogs;
+ return{W,AWP,mfrSell,AAC,ing,total,ps,planPrice,perClaim,Rb,A,Rret,Rpass,post,card,oop,spread,planPays,planNet,pbm,phGP,phNet:phGP-p.dispCost,wsGP,mfrNet,mfrGP,cogs:+p.cogs,spend:planNet+oop,cash}}
+
+const PRE=[
+ {id:'brand',n:'Retail brand, preferred',W:600,awp:20,cogs:30,mfrPct:96.5,phPct:98.5,basis:'awp',bv:18,dispFee:1.5,dispCost:11,post:0,bill:'spread',spread:17,perClaim:1.5,reb:35,ret:10,adm:4,cs:'copay',csv:45,card:0},
+ {id:'ded',n:'Same brand, in deductible',W:600,awp:20,cogs:30,mfrPct:96.5,phPct:98.5,basis:'awp',bv:18,dispFee:1.5,dispCost:11,post:0,bill:'spread',spread:17,perClaim:1.5,reb:35,ret:10,adm:4,cs:'ded',csv:0,card:0},
+ {id:'mcd',n:'Same brand, Medicaid FFS',W:600,awp:20,cogs:30,mfrPct:96.5,phPct:98.5,basis:'nadac',bv:0,dispFee:10.64,dispCost:11,post:0,bill:'pass',spread:0,perClaim:0,reb:22.4,ret:0,adm:0,cs:'copay',csv:4,card:0},
+ {id:'gen',n:'Retail generic, MAC',W:40,awp:150,cogs:3,mfrPct:15,phPct:20,basis:'mac',bv:12,dispFee:1.5,dispCost:11,post:1,bill:'spread',spread:80,perClaim:1.5,reb:0,ret:0,adm:0,cs:'copay',csv:10,card:0},
+ {id:'cash',n:'Generic, cash at cost-plus pharmacy',W:40,awp:150,cogs:3,mfrPct:15,phPct:20,basis:'cash',bv:15,dispFee:5,dispCost:11,post:0,bill:'pass',spread:0,perClaim:0,reb:0,ret:0,adm:0,cs:'copay',csv:0,card:0},
+ {id:'spec',n:'Specialty brand, PBM-owned pharmacy',W:8000,awp:20,cogs:400,mfrPct:97,phPct:98,basis:'awp',bv:16,dispFee:0,dispCost:40,post:0,bill:'spread',spread:15,perClaim:0,reb:15,ret:10,adm:4,cs:'coins',csv:20,card:1500},
+ {id:'sgen',n:'Specialty generic, PBM-owned pharmacy',W:2000,awp:50,cogs:40,mfrPct:4.5,phPct:5,basis:'awp',bv:60,dispFee:0,dispCost:40,post:0,bill:'spread',spread:58,perClaim:0,reb:0,ret:0,adm:0,cs:'coins',csv:20,card:0}];
+const NOTE={brand:'Brand on a preferred tier with a flat copay. Plan pays the PBM AWP − 17%; PBM pays the pharmacy AWP − 18%; manufacturer pays a 35% rebate plus a 4% admin fee.',ded:'Identical drug and contracts, but the member has not met the deductible, so pays the full negotiated price while the rebate still flows to the PBM and plan.',mcd:'State Medicaid pays NADAC plus a professional dispensing fee (Alabama’s 2026 fee shown). The rebate is the statutory 23.1% of AMP, here about 22.4% of WAC, paid to the state.',gen:'A multi-source generic. The generic’s published WAC and AWP sit far above the real $6 manufacturer price. Pharmacy is paid a MAC price; the plan is billed on a spread at AWP − 80%.',cash:'The same generic bought without insurance from a pharmacy that charges acquisition cost + 15% + $5. No PBM, no plan, no spread.',spec:'High-cost specialty brand dispensed by a PBM-affiliated specialty pharmacy, 20% coinsurance, with a manufacturer copay card covering up to $1,500.',sgen:'A generic version of a specialty drug. The affiliated pharmacy is paid AWP − 60%, more than ten times its acquisition cost, the pattern the FTC documented.'};
+const CTRL=[
+ {g:'Drug and list price'},
+ {k:'W',l:'WAC (list price) per Rx, $',min:1,max:20000,step:1},
+ {k:'awp',l:'AWP mark-up over WAC, %',min:0,max:300,step:1},
+ {k:'cogs',l:'Manufacturer cost to make and ship, $',min:0,max:5000,step:1},
+ {g:'Distribution'},
+ {k:'mfrPct',l:'Wholesaler pays manufacturer, % of WAC',min:1,max:100,step:.5},
+ {k:'phPct',l:'Pharmacy pays wholesaler (acquisition cost), % of WAC',min:1,max:110,step:.5},
+ {g:'Pharmacy reimbursement (PBM pays pharmacy)'},
+ {k:'basis',l:'Ingredient cost formula',o:[['awp','AWP − x%'],['wac','WAC + x%'],['nadac','NADAC (≈ acquisition cost) + $x'],['mac','MAC price of $x'],['cash','Cash, no insurance: acquisition + x%']]},
+ {k:'bv',l:'x',min:0,max:100,step:.5},
+ {k:'dispFee',l:'Dispensing fee paid to pharmacy, $',min:0,max:30,step:.25},
+ {k:'dispCost',l:'Pharmacy’s own cost to dispense, $',min:0,max:60,step:.5},
+ {k:'post',l:'Post-sale fees taken back by PBM, $',min:0,max:50,step:.25,nc:1},
+ {g:'PBM and plan sponsor'},
+ {k:'bill',l:'How the PBM bills the plan',o:[['pass','Pass-through: plan pays what the pharmacy got'],['spread','Spread: plan pays AWP − y% + dispensing fee']],nc:1},
+ {k:'spread',l:'y, plan’s discount off AWP, %',min:0,max:95,step:.5,nc:1},
+ {k:'perClaim',l:'PBM admin fee per claim from plan, $',min:0,max:10,step:.05,nc:1},
+ {g:'Manufacturer rebates'},
+ {k:'reb',l:'Rebate, % of WAC',min:0,max:90,step:.5,nc:1},
+ {k:'ret',l:'Share of rebate the PBM keeps, %',min:0,max:100,step:1,nc:1},
+ {k:'adm',l:'Admin fee to PBM, % of WAC',min:0,max:10,step:.25,nc:1},
+ {g:'Patient'},
+ {k:'cs',l:'Cost-sharing type',o:[['copay','Flat copay ($)'],['coins','Coinsurance (%)'],['ded','In deductible: pays full negotiated price']],nc:1},
+ {k:'csv',l:'Copay $ or coinsurance %',min:0,max:500,step:1,nc:1},
+ {k:'card',l:'Manufacturer copay card, max $',min:0,max:5000,step:10,nc:1}];
+let P={...PRE[0]},cur='brand';
+$('#ctl').innerHTML=(()=>{let h='',open=false;for(const c of CTRL){if(c.g){h+=(open?'</fieldset>':'')+`<fieldset><legend>${c.g}</legend>`;open=true;continue}
+ h+=`<div class="row" id="w-${c.k}"><label for="c-${c.k}" id="l-${c.k}">${c.l}</label>`+(c.o?`<select id="c-${c.k}">${c.o.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`:`<input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.l}"><input type="number" id="c-${c.k}" min="${c.min}" step="${c.step}">`)+'</div>'}return h+'</fieldset>'})();
+const BV={awp:['x, discount off AWP, %',0,100,.5],wac:['x, mark-up over WAC, %',-20,20,.5],nadac:['x, $ added to NADAC',0,30,.25],mac:['x, MAC price $',0,5000,.5],cash:['x, mark-up over acquisition, %',0,100,1]};
+function syncUI(){for(const c of CTRL){if(!c.k)continue;const el=$('#c-'+c.k);el.value=P[c.k];const r=$('#r-'+c.k);if(r)r.value=P[c.k]}
+ const b=BV[P.basis];$('#l-bv').textContent=b[0];const r=$('#r-bv');r.min=b[1];r.max=b[2];r.step=b[3];r.value=P.bv;
+ const cash=P.basis==='cash';for(const c of CTRL)if(c.nc)$('#w-'+c.k).classList.toggle('off',cash);
+ $('#w-spread').classList.toggle('off',cash||P.bill!=='spread');
+ for(const k of ['spread','csv','card','reb','ret','adm','perClaim','post','bill','cs'])$('#c-'+k).disabled=cash;
+ $('#c-spread').disabled=cash||P.bill!=='spread';
+ document.querySelectorAll('#presets button').forEach(x=>x.classList.toggle('on',x.dataset.id===cur))}
+$('#ctl').addEventListener('input',e=>{const id=e.target.id;if(!id)return;const k=id.slice(2);if(!(k in P))return;let v=e.target.value;if(e.target.type!=='select-one'){v=parseFloat(v);if(!isFinite(v))return}P[k]=v;cur='';if(k==='basis'){const b=BV[v];P.bv=Math.min(Math.max(P.bv,b[1]),b[2])}syncUI();renderSim()});
+$('#presets').innerHTML=PRE.map(p=>`<button class="b" data-id="${p.id}">${p.n}</button>`).join('');
+$('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;load(b.dataset.id)};
+function load(id){P={...PRE.find(p=>p.id===id)};cur=id;syncUI();renderSim()}
+const PL=[['Manufacturer: production cost','color-mix(in srgb,var(--prod) 40%,var(--bg))','cogs'],['Manufacturer: gross profit','var(--prod)','mfrGP'],['Wholesaler','var(--gov)','wsGP'],['Pharmacy','var(--ph)','phGP'],['PBM','var(--reb)','pbm']];
+function renderSim(){
+ const m=model(P);$('#spend').textContent=f$(m.spend);
+ $('#kpis').innerHTML=[['Patient pays',m.oop],['Plan’s net cost',m.planNet],['Manufacturer net price',m.mfrNet],['List price (WAC)',m.W]].map(k=>`<div class="kpi"><b class="${k[1]<0?'neg':''}">${f$(k[1])}</b><span>${k[0]}</span></div>`).join('');
+ $('#simbar').innerHTML=`<span>Total <b>${f$(m.spend)}</b></span><span>Patient <b>${f$(m.oop)}</b></span><span>Plan <b>${f$(m.planNet)}</b></span>`;
+ const pos=PL.map(x=>Math.max(0,m[x[2]])),tot=pos.reduce((a,b)=>a+b,0)||1;
+ $('#sbar').innerHTML=PL.map((x,i)=>`<div title="${x[0]}: ${f$(m[x[2]])}" style="width:${pos[i]/tot*100}%;background:${x[1]}"></div>`).join('');
+ $('#skeys').innerHTML=PL.map(x=>`<span style="--c:${x[1]}">${x[0]} <b class="${m[x[2]]<0?'neg':''}">${f$(m[x[2]])}</b>${m.spend>0?' · '+pc(m[x[2]]/m.spend):''}</span>`).join('');
+ const rows=m.cash?[
+  ['Manufacturer','Sells to wholesaler',m.mfrSell,m.cogs,m.mfrGP],['Wholesaler','Sells to pharmacy',m.AAC,m.mfrSell,m.wsGP],['Pharmacy','Cash price charged',m.total,m.AAC,m.phGP],['Patient','Pays cash',0,m.oop,-m.oop]]:[
+  ['Manufacturer','Sales; pays rebate, fees, card, production',m.mfrSell,m.Rb+m.A+m.card+m.cogs,m.mfrGP],
+  ['Wholesaler','Buys from maker, sells to pharmacy',m.AAC,m.mfrSell,m.wsGP],
+  ['Pharmacy','Paid by patient + PBM; pays wholesaler, fees',m.total,m.AAC+m.post,m.phGP],
+  ['PBM','From plan, maker, pharmacy; pays pharmacy, passes rebate',m.planPays+m.Rb+m.A+m.post,(m.total-m.ps)+m.Rpass,m.pbm],
+  ['Plan sponsor','Pays PBM; gets rebate share',m.Rpass,m.planPays,-m.planNet],
+  ['Patient','Cost-sharing; copay card',m.card,m.ps,-m.oop]];
+ $('#ptab').innerHTML=`<thead><tr><th>Player</th><th>What moves</th><th class="n">Takes in</th><th class="n">Pays out</th><th class="n">Gross margin / net cost</th></tr></thead><tbody>`+rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="n">${f$(r[2])}</td><td class="n">${f$(r[3])}</td><td class="n ${r[4]<0?'neg':''}">${f$(r[4])}</td></tr>`).join('')+(m.cash?'':`<tr><td><b>Pharmacy, net</b></td><td>After its cost to dispense</td><td></td><td></td><td class="n ${m.phNet<0?'neg':''}">${f$(m.phNet)}</td></tr>`)+'</tbody>';
+ const wf=[['WAC (list price)',0,m.W,'var(--ink)'],['Wholesaler discounts & fees',m.mfrSell,m.W-m.mfrSell,'var(--gov)'],['Rebate to PBM / plan',m.mfrSell-m.Rb,m.Rb,'var(--reb)'],['Admin fee to PBM',m.mfrSell-m.Rb-m.A,m.A,'var(--reb)'],['Copay card',m.mfrNet,m.card,'var(--cash)'],['Net price',0,m.mfrNet,'var(--prod)'],['Production cost',0,m.cogs,'color-mix(in srgb,var(--prod) 40%,var(--bg))']];
+ const mx=Math.max(m.W,m.AWP*0)||1;
+ $('#wf').innerHTML=wf.map(r=>`<span>${r[0]}</span><span class="v">${r[0]==='WAC (list price)'||r[0]==='Net price'||r[0]==='Production cost'?'':'− '}${f$(r[2])}</span><div class="tr"><div style="left:${Math.max(0,r[1])/mx*100}%;width:${Math.max(0,r[2])/mx*100}%;background:${r[3]}"></div></div>`).join('');
+ const I=[];
+ if(m.cash)I.push(`With no insurer or PBM, the whole system spend is the cash price of ${f$(m.total)}: ${pc(m.total/m.AAC-1)} over what the pharmacy paid.`);
+ if(!m.cash&&m.spread>0.005)I.push(`The PBM bills the plan ${f$(m.planPrice)} but pays the pharmacy ${f$(m.total)}: a spread of ${f$(m.spread)} on this claim.`);
+ if(!m.cash&&m.Rb>0&&P.cs!=='copay'){const base=Math.max(0,m.total-m.Rb),alt=P.cs==='coins'?base*Math.min(P.csv,100)/100:base;I.push(`The patient’s share is figured on the ${f$(m.total)} pharmacy price. Figured on the post-rebate price (${f$(base)}) it would be ${f$(alt)} instead of ${f$(m.ps)}.`)}
+ if(!m.cash&&m.planNet<0)I.push(`The plan’s net cost is negative: the rebate it receives (${f$(m.Rpass)}) exceeds what it paid for this claim, funded by the patient paying the full price.`);
+ if(!m.cash&&m.Rb+m.A>0)I.push(`The PBM receives ${f$(m.Rb+m.A)} from the manufacturer and keeps ${f$(m.Rret+m.A)} of it.`);
+ if(m.total/m.AAC-1>=1)I.push(`The pharmacy is paid ${pc(m.total/m.AAC-1)} above its acquisition cost. The FTC found 63% of specialty generics at PBM-affiliated pharmacies were reimbursed more than 100% above acquisition cost (2020 to 2022).`);
+ if(m.phNet<0)I.push(`The pharmacy loses ${f$(-m.phNet)} on this fill once its own dispensing cost is counted.`);
+ I.push(`The manufacturer keeps ${pc(m.mfrNet/m.W)} of list price after discounts, rebates and fees (its gross-to-net). Intermediaries take ${pc((m.wsGP+m.phGP+m.pbm)/(m.spend||1))} of total spend.`);
+ $('#ins').innerHTML=I.map(x=>`<li>${x}</li>`).join('');
+}
+load('brand');
+
+/* ---------- SCENARIO TABLE ---------- */
+let mode='d';
+const CR=[['Patient pays','oop'],['Plan or payer net cost','planNet'],['Total system spend','spend'],['Manufacturer net revenue','mfrNet'],['Manufacturer gross profit','mfrGP'],['Wholesaler gross profit','wsGP'],['Pharmacy gross profit','phGP'],['Pharmacy after dispensing cost','phNet'],['PBM revenue','pbm'],['  of which spread','spread'],['  of which rebates + fees kept','rk']];
+function renderCmp(){
+ const Ms=PRE.map(p=>{const m=model(p);m.rk=m.Rret+m.A;return m});
+ $('#mult').innerHTML=PRE.map((p,i)=>{const m=Ms[i],pos=PL.map(x=>Math.max(0,m[x[2]])),t=pos.reduce((a,b)=>a+b,0)||1;return `<span class="lab">${p.n}</span><span class="v">${f$(m.spend)}</span><div class="tr"><div class="stackbar" style="height:24px">${PL.map((x,j)=>`<div title="${x[0]} ${pc(pos[j]/t)}" style="width:${pos[j]/t*100}%;background:${x[1]}"></div>`).join('')}</div></div>`}).join('')+`<span></span><div class="keys tr" style="margin:0">${PL.map(x=>`<span style="--c:${x[1]}">${x[0]}</span>`).join('')}</div>`;
+ const cell=(m,k)=>{const v=m[k];if(k==='spend'||mode==='d')return `<td class="n ${v<0?'neg':''}">${f$(v)}</td>`;return `<td class="n ${v<0?'neg':''}">${pc(v/(m.spend||1))}</td>`};
+ $('#ctab').innerHTML=`<thead><tr><th>Per 30-day Rx</th>${PRE.map(p=>`<th class="n" style="white-space:normal;min-width:7.5em">${p.n}</th>`).join('')}</tr></thead><tbody>`+
+ `<tr><td>List price (WAC)</td>${Ms.map(m=>`<td class="n">${f$(m.W)}</td>`).join('')}</tr><tr><td>Pharmacy acquisition cost</td>${Ms.map(m=>`<td class="n">${f$(m.AAC)}</td>`).join('')}</tr><tr><td>Pharmacy paid (ingredient + fee)</td>${Ms.map(m=>`<td class="n">${f$(m.total)}</td>`).join('')}</tr><tr><td>Pharmacy mark-up over acquisition</td>${Ms.map(m=>`<td class="n">${pc(m.total/m.AAC-1)}</td>`).join('')}</tr>`+
+ CR.map(r=>`<tr><td style="white-space:pre">${r[0]}</td>${Ms.map(m=>cell(m,r[1])).join('')}</tr>`).join('')+
+ `<tr><td>Manufacturer net as % of WAC</td>${Ms.map(m=>`<td class="n">${pc(m.mfrNet/m.W)}</td>`).join('')}</tr><tr><td></td>${PRE.map(p=>`<td class="n"><button class="b" style="min-height:36px;padding:4px 10px;font-size:13px" data-load="${p.id}">Open in simulator</button></td>`).join('')}</tr></tbody>`;
+}
+$('#ctab').onclick=e=>{const b=e.target.closest('[data-load]');if(b){load(b.dataset.load);location.hash='simulator';$('#simulator').scrollIntoView()}};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$('#mode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderCmp()};
+renderCmp();
+$('#scenarios .top').insertAdjacentHTML('afterend','<ul class="ins">'+PRE.map(p=>`<li><b>${p.n}.</b> ${NOTE[p.id]}</li>`).join('')+'</ul>');
+
+/* ---------- PRICE LADDER + GLOSSARY ---------- */
+function pair(id,fn){const n=$('#'+id),r=$('#'+id+'r');r.oninput=()=>{n.value=r.value;fn()};n.oninput=()=>{r.value=n.value;fn()}}
+function ladder(){const W=+$('#lW').value||0,rb=+$('#lR').value/100,bd=+$('#lB').value/100,AMP=W*.97,BP=W*(1-bd),URA=Math.max(.231*AMP,AMP-BP);
+ const L=[['AWP (published "sticker" price)',W*1.2,'var(--info)'],['WAC (list price)',W,'var(--ink)'],['Pharmacy acquisition (≈ NADAC)',W*.985,'var(--ph)'],['AMP (reported to CMS)',AMP,'var(--gov)'],['Best price (lowest private price)',BP,'var(--gov)'],['Commercial net (after PBM rebate & fees)',Math.max(0,W*(.965-rb-.04)),'var(--reb)'],['Medicaid net = 340B ceiling (AMP − URA)',Math.max(.01,AMP-URA),'var(--prod)']].sort((a,b)=>b[1]-a[1]);
+ $('#ladT').textContent=`Price ladder for a ${f$(W)} brand`;
+ $('#ladder').innerHTML=L.map(r=>`<span style="font-size:14px">${r[0]}</span><span class="v">${f$(r[1])}</span><div class="tr"><div style="width:${r[1]/(W*1.2||1)*100}%;background:${r[2]}"></div></div>`).join('')+`<span class="small" style="grid-column:1/-1">Medicaid URA here = greater of 23.1% × AMP (${f$(.231*AMP)}) and AMP − best price (${f$(AMP-BP)}) = ${f$(URA)}.</span>`}
+pair('lW',ladder);pair('lR',ladder);pair('lB',ladder);ladder();
+const G=[
+ ['WAC','Wholesale acquisition cost','Set by the manufacturer; published in drug compendia.','The list price to wholesalers before discounts or rebates. Base for most rebate contracts, chargebacks and Medicare Part B payment for new drugs (WAC + 3% until ASP exists).'],
+ ['AWP','Average wholesale price','Published by compendia; for brands usually about 1.2 × WAC.','A benchmark, not a real price: KFF calls it closer to a sticker price. Still the basis of most PBM contracts: pharmacy paid AWP − x%, plan billed AWP − y%.'],
+ ['AMP','Average manufacturer price','Calculated by the manufacturer, reported to CMS quarterly; confidential.','Average price wholesalers pay the manufacturer for drugs that go to retail community pharmacies. Drives the Medicaid rebate, the 340B ceiling and the federal upper limit for generics.'],
+ ['BP','Best price','Calculated by the manufacturer, reported to CMS; confidential.','Lowest price available to almost any private buyer, net of discounts, excluding certain government programs. If AMP − BP exceeds 23.1% of AMP, Medicaid gets the bigger rebate.'],
+ ['ASP','Average sales price','Calculated from manufacturers’ quarterly sales reports to CMS.','Average price to nearly all US buyers net of rebates and discounts. Medicare Part B pays 106% of it for physician-administered drugs.'],
+ ['NADAC','National average drug acquisition cost','Monthly CMS survey of retail pharmacy invoices.','What pharmacies actually pay. Most state Medicaid programs and some commercial contracts reimburse NADAC plus a professional dispensing fee.'],
+ ['MAC','Maximum allowable cost','Set by each PBM (or state) for multi-source generics; proprietary.','A ceiling on the ingredient cost paid for a generic regardless of which maker’s product is dispensed. Lists change often and are a frequent source of pharmacy disputes.'],
+ ['FUL','Federal upper limit','Set by CMS for multi-source drugs in Medicaid.','Caps federal matching on generic ingredient cost; based on a multiple of the weighted average AMP.'],
+ ['URA','Unit rebate amount','Computed by CMS from AMP, best price and CPI-U.','The Medicaid rebate per unit: a basic rebate plus an inflation penalty when AMP rises faster than inflation. The 100%-of-AMP cap ended January 1, 2024.'],
+ ['340B','340B ceiling price','Formula set by statute; published by HRSA.','The most a manufacturer may charge eligible safety-net hospitals and clinics: AMP − URA, with a $0.01 floor. Often delivered through wholesaler chargebacks.'],
+ ['MFP','Maximum fair price','Negotiated by CMS with the manufacturer under the Inflation Reduction Act.','Medicare’s negotiated price for selected drugs. First 10 took effect January 1, 2026; manufacturers make pharmacies whole for the difference from their acquisition cost.'],
+ ['U&C','Usual and customary price','Set by each pharmacy.','The cash price to the public. Many contracts pay the lower of the formula price and U&C.'],
+ ['GER / BER','Generic and brand effective rates','Negotiated in PBM contracts with pharmacies and plans.','Aggregate guarantees, for example generics averaging AWP − 85% over a year. Reconciled after the fact, which is where true-ups and clawbacks come from.'],
+ ['Net','Net price','Not published; known only to the manufacturer and its counterparties.','WAC minus all rebates, discounts, chargebacks, fees and statutory payments. The gap between list and net is the "gross-to-net bubble".'],
+ ['DIR','Direct and indirect remuneration','Reported by Part D plans to CMS.','All rebates and price concessions in Part D after the sale. Since 2024, pharmacy price concessions must be applied at the point of sale.']];
+$('#gloss').innerHTML=G.map(g=>`<div class="card"><div class="ab">${g[0]}</div><h3>${g[1]}</h3><p class="small" style="margin:4px 0 6px">${g[2]}</p><p>${g[3]}</p></div>`).join('');
+
+/* ---------- GOVERNMENT CALCULATORS ---------- */
+const inp=(id,l,v,step=1)=>`<div class="row"><label for="${id}">${l}</label><input type="number" id="${id}" value="${v}" step="${step}" style="grid-column:1/-1"></div>`;
+$('#mcd').innerHTML=`<div class="row"><label for="gC">Drug category</label><select id="gC"><option value="i">Brand (innovator): 23.1% of AMP</option><option value="p">Clotting factor or pediatric-only: 17.1%</option><option value="g">Generic (non-innovator): 13%</option></select></div>`+inp('gA','AMP this quarter, $ per unit',100,.01)+inp('gB','Best price, $ per unit',80,.01)+inp('gL','AMP at launch (baseline), $',30,.01)+inp('gI','CPI-U growth since launch, %',45,.1);
+function mcd(){const c=$('#gC').value,A=+$('#gA').value||0,B=+$('#gB').value||0,L=+$('#gL').value||0,I=+$('#gI').value||0;
+ const basic=c==='g'?.13*A:Math.max((c==='i'?.231:.171)*A,A-B),infl=Math.max(0,A-L*(1+I/100)),ura=basic+infl,net=A-ura,ceil=Math.max(.01,A-ura);
+ $('#gB').closest('.row').classList.toggle('off',c==='g');
+ const rows=[['AMP',A,'var(--ink)'],['Basic rebate',basic,'var(--gov)'],['Inflation rebate',infl,'var(--cash)'],['URA (total rebate per unit)',ura,'var(--reb)'],['Medicaid net price',Math.max(0,net),'var(--prod)'],['340B ceiling price',ceil,'var(--prod)']],mx=Math.max(A,ura)||1;
+ $('#mcdOut').innerHTML=`<div class="ladder nar">${rows.map(r=>`<span style="font-size:14px">${r[0]}</span><span class="v">${f$(r[1])}</span><div class="tr" style="height:14px"><div style="width:${r[1]/mx*100}%;background:${r[2]}"></div></div>`).join('')}</div><p class="small">${ura>A?`URA exceeds AMP by ${f$(ura-A)}: before 2024 it would have been capped at ${f$(A)}. Now Medicaid nets ${f$(net)} per unit and the 340B price falls to the $0.01 floor.`:`URA is ${pc(ura/A)} of AMP. ${c==='g'?'Generics have owed an inflation rebate too since 2017.':'The basic rebate uses whichever is larger: 23.1% of AMP or AMP − best price.'}`}</p>`}
+['gC','gA','gB','gL','gI'].forEach(i=>$('#'+i).addEventListener('input',mcd));mcd();
+$('#pb').innerHTML=inp('bA','ASP per dose, $',5000)+inp('bC','Clinic’s purchase price, % of ASP',97,.5)+`<div class="row"><label for="bS">Product</label><select id="bS"><option value="o">Originator drug or biologic</option><option value="b">Biosimilar (add-on is 8% of reference ASP)</option></select></div>`+inp('bR','Reference biologic ASP, $',6000);
+function pb(){const A=+$('#bA').value||0,c=+$('#bC').value/100,bs=$('#bS').value==='b',Rf=+$('#bR').value||0,add=bs?.08*Rf:.06*A,pay=A+add,cost=A*c;
+ $('#bR').closest('.row').classList.toggle('off',!bs);
+ $('#pbOut').innerHTML=`<div class="kpis"><div class="kpi"><b>${f$(pay)}</b><span>Medicare allowed amount</span></div><div class="kpi"><b>${f$(pay*.8)}</b><span>Medicare pays (80%)</span></div><div class="kpi"><b>${f$(pay*.2)}</b><span>Patient coinsurance (20%)</span></div><div class="kpi"><b class="${pay-cost<0?'neg':''}">${f$(pay-cost)}</b><span>Clinic margin on the drug</span></div></div><p class="small">The add-on is a percentage, so it pays ${f$(add)} on this drug but ${f$(.06*50)} on a $50 drug, an incentive MedPAC and others have flagged. ASP lags two quarters behind actual sales.</p>`}
+['bA','bC','bS','bR'].forEach(i=>$('#'+i).addEventListener('input',pb));pb();
+$('#pd').innerHTML=`<div class="row"><label for="dC">Total drug cost for the year</label><input type="range" id="dCr" min="0" max="100000" step="100" value="20000"><input type="number" id="dC" value="20000"></div><div class="row"><label for="dT">Drug type</label><select id="dT"><option value="b">Brand or biosimilar (applicable drug)</option><option value="g">Generic</option></select></div>`;
+function pd(){const cost=+$('#dC').value||0,br=$('#dT').value==='b';let pt=0,pl=0,mf=0,md=0;const d=Math.min(cost,615);pt+=d;let rem=cost-d;const ic=Math.min(rem,(2100-615)/.25);pt+=.25*ic;if(br){pl+=.65*ic;mf+=.1*ic}else pl+=.75*ic;rem-=ic;if(rem>0){pl+=.6*rem;if(br){mf+=.2*rem;md+=.2*rem}else md+=.4*rem}
+ const segs=[['Enrollee',pt,'var(--cash)'],['Plan',pl,'var(--ink)'],['Manufacturer',mf,'var(--prod)'],['Medicare',md,'var(--gov)']],t=cost||1;
+ const ph=cost<=615?'deductible':cost<=6555?'initial coverage':'catastrophic';
+ $('#pdOut').innerHTML=`<div class="stackbar" style="margin-top:6px">${segs.map(s=>`<div style="width:${s[1]/t*100}%;background:${s[2]}"></div>`).join('')}</div><div class="keys">${segs.map(s=>`<span style="--c:${s[2]}">${s[0]} <b>${f$(s[1])}</b></span>`).join('')}</div><p class="small">Ends the year in the ${ph} phase. Deductible $615; then the enrollee pays 25% (plan 65%, manufacturer 10% for brands; plan 75% for generics) until out-of-pocket reaches $2,100 at about $6,555 of total cost; then plan 60%, manufacturer 20%, Medicare 20% (Medicare 40% for generics).</p>`}
+pair('dC',pd);$('#dT').addEventListener('input',pd);pd();
+const POL=[['2024','Medicaid rebate cap removed','The American Rescue Plan Act lifted the 100%-of-AMP cap on Medicaid rebates from January 1, 2024, so drugs with steep price increases can owe more in rebate than they sell for.'],
+ ['2025','Part D redesign','The coverage gap ended, a $2,000 out-of-pocket cap began, and a Manufacturer Discount Program replaced the old coverage-gap discounts.'],
+ ['2026','Part D cap rises to $2,100; first negotiated prices','The out-of-pocket cap is $2,100. Maximum fair prices for the first 10 Part D drugs took effect January 1, 2026, averaging 63% below 2023 list prices.'],
+ ['2026','PBM reform enacted','The Consolidated Appropriations Act, 2026 (signed February 3) delinks Part D PBM pay from list prices and rebates in favour of flat fees and adds an any-willing-pharmacy rule; most Part D provisions start in 2028.'],
+ ['2027–28','More negotiated drugs','15 more Part D drugs, including Ozempic and Wegovy, get negotiated prices in 2027; 15 Part B and D drugs selected in 2026 follow in 2028.']];
+$('#pol').innerHTML='<thead><tr><th>Year</th><th>Change</th><th>What it does to the money flow</th></tr></thead><tbody>'+POL.map(r=>`<tr><td style="white-space:nowrap"><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</tbody>';
+
+/* ---------- LIFECYCLE ---------- */
+const LF=[['Discovery','Target, molecule, preclinical tests. All cost, no revenue.'],['Clinical trials','Phases 1–3 establish safety and efficacy.'],['FDA review','NDA or BLA approval; patents and exclusivity start to matter.'],['Launch','Manufacturer sets WAC; compendia publish AWP; Medicaid and 340B prices follow from AMP.'],['Market access','Annual rebate bids to PBMs for formulary tiers; Part D and Medicaid coverage.'],['Mature brand','List-price increases trigger Medicaid and Medicare inflation rebates; may be selected for Medicare negotiation.'],['Loss of exclusivity','Generics (ANDA) or biosimilars enter; prices fall and the margin moves to the middle of the chain.']];
+$('#life').innerHTML=LF.map((s,i)=>`<div style="background:color-mix(in srgb,var(--prod) ${100-i*9}%,#0b1a4a)"><b>${s[0]}</b>${s[1]}</div>`).join('');
+const ER=[[0,1,'Brand only'],[1,.61,'1 maker'],[2,.46,'2 makers'],[6,.05,'6 or more']];let en=0;
+function erode(){const W=+$('#eW').value||0;$('#erode').innerHTML=ER.map(r=>`<div><span class="pv">${f$(W*r[1])}</span><div class="bar ${r[0]===en?'on':''}" style="height:${r[1]*85}%"></div><span style="margin-top:6px">${r[2]}</span></div>`).join('');
+ const r=ER.find(x=>x[0]===en);$('#eTxt').textContent=en===0?`Before generic entry the brand sells at ${f$(W)}.`:`With ${r[2]}, the generic price is about ${f$(W*r[1])}, ${en===6?'more than ':''}${pc(1-r[1])} below the pre-entry brand price.`}
+$('#eN').onclick=e=>{const b=e.target.closest('button');if(!b)return;en=+b.dataset.n;$('#eN').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));erode()};
+pair('eW',erode);erode();
+
+/* ---------- CONTRACTS ---------- */
+const K=[['Manufacturer ↔ Wholesaler','Distribution service agreement','Fees for service as a % of WAC, prompt-pay discount (often about 2%), inventory and data terms; chargeback processing for contract prices.'],
+ ['Manufacturer ↔ PBM / GPO','Rebate and formulary agreement','Rebate % of WAC by formulary tier and market share, admin fees, price-protection clauses that pay more if list price rises faster than a set rate.'],
+ ['PBM ↔ Plan sponsor','Pharmacy benefit services agreement','Brand guarantee (AWP − x%), generic effective rate, dispensing fees, rebate guarantee per brand Rx, pass-through or spread, admin fees, audit rights.'],
+ ['PBM ↔ Pharmacy','Network participation agreement','Ingredient cost formula (AWP − x%, MAC, NADAC), dispensing fee, effective-rate guarantees and true-ups, performance fees, audit and recoupment terms.'],
+ ['Pharmacy ↔ Wholesaler','Prime vendor agreement','Brand cost relative to WAC, generic source program pricing, rebates for volume and on-time payment.'],
+ ['Manufacturer ↔ CMS / HRSA','Statutory agreements','Medicaid national rebate agreement (AMP, best price, URA), 340B pharmaceutical pricing agreement, Part D Manufacturer Discount Program, negotiation agreements for selected drugs.'],
+ ['Plan ↔ CMS / states','Part D bid, MA contract, Medicaid managed-care contract','Monthly capitated payments, risk corridors and reinsurance (Part D), reporting of DIR and rebates.'],
+ ['Manufacturer ↔ Patient','Copay assistance and patient assistance','Copay cards with annual maximums in commercial plans only; free drug for eligible low-income patients.'],
+ ['Provider ↔ Payer','Medical benefit contract (buy-and-bill)','Payment as ASP + x% or WAC − x% per HCPCS code; Medicare Part B fixed at ASP + 6%.']];
+$('#ktab').innerHTML='<thead><tr><th>Between</th><th>Contract</th><th>What it prices</th></tr></thead><tbody>'+K.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</tbody>';
+
+/* ---------- SOURCES ---------- */
+const SRC=[['Medicaid.gov: Unit rebate amount calculation','https://www.medicaid.gov/medicaid/prescription-drugs/medicaid-drug-rebate-program/unit-rebate-amount-calculation/index.html'],['KFF: Elimination of the Medicaid rebate cap (2024)','https://www.kff.org/medicaid/what-are-the-implications-of-the-recent-elimination-of-the-medicaid-prescription-drug-rebate-cap/'],['HRSA: 340B ceiling price formula','https://340bpricingsubmissions.hrsa.gov/Help/Manufacturer/Pricing%20Formulas/Pricing%20Formulas.htm'],['eCFR 42 CFR 10.10: 340B ceiling price','https://www.ecfr.gov/current/title-42/chapter-I/subchapter-A/part-10/subpart-B/section-10.10'],['CMS: Medicare Part B drug average sales price','https://www.cms.gov/medicare/payment/fee-for-service-providers/part-b-drugs/average-drug-sales-price'],['MedPAC: Part B drug payment basics (2026)','https://www.medpac.gov/wp-content/uploads/2026/10/MedPAC_Payment_Basics_26_PartB_FINAL_SEC.pdf'],['MedPAC: Part D payment basics (2025, incl. 2026 benefit)','https://www.medpac.gov/wp-content/uploads/2024/10/MedPAC_Payment_Basics_25_PartD_FINAL_SEC.pdf'],['CMS: Final CY 2026 Part D redesign program instructions','https://www.cms.gov/newsroom/fact-sheets/final-cy-2026-part-d-redesign-program-instructions'],['CMS: Negotiated prices for initial price applicability year 2026','https://www.cms.gov/newsroom/fact-sheets/medicare-drug-price-negotiation-program-negotiated-prices-initial-price-applicability-year-2026'],['KFF: Key facts about Medicare drug price negotiation','https://www.kff.org/medicare/key-facts-about-medicare-drug-price-negotiation/'],['Medicaid.gov: NADAC retail price survey','https://www.medicaid.gov/medicaid/prescription-drugs/retail-price-survey/index.html'],['KFF: Paying for prescribed drugs in Medicaid','https://www.kff.org/medicaid/paying-for-prescribed-drugs-in-medicaid-current-policy-and-upcoming-changes/'],['FTC: Second interim staff report on PBMs, specialty generics (Jan 2025)','https://www.ftc.gov/system/files/ftc_gov/pdf/PBM-6b-Second-Interim-Staff-Report.pdf'],['KFF: What to know about PBMs and federal regulation (updated Feb 2026)','https://www.kff.org/medicare/issue-brief/what-to-know-about-pharmacy-benefit-managers-pbms-and-federal-efforts-at-regulation/'],['FDA: Generic competition and drug prices (2019)','https://www.fda.gov/media/133509/download'],['ASPE: Medicare Part D competition and generic drug prices','https://aspe.hhs.gov/sites/default/files/migrated_legacy_files/198346/medicare-part-d-generic-comp.pdf'],['USC Schaeffer: Flow of money through the pharmaceutical distribution system','https://schaeffer.usc.edu/research/new-report-documents-the-flow-of-money-through-the-pharmaceutical-distribution-chain/'],['Medicaid.gov: State pharmacy reimbursement, quarter ending March 2026','https://www.medicaid.gov/medicaid-prescription-reimbursement-Quarter-Ending-March-2026.pdf']];
+$('#srcs').innerHTML=SRC.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join('');
+}
+</script>
+</body></html>
